@@ -27,7 +27,7 @@ const AccountReports: React.FC = () => {
         </div>
       )}
 
-      {error && <div className="text-red-600 mb-3">{error}</div>}
+      {error && <div className="text-gray-300 mb-3">{error}</div>}
 
       {!loading && (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">

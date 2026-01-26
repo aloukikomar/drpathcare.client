@@ -66,7 +66,7 @@ const AccountTable: React.FC<AccountTableProps> = ({
         </div>
       )}
 
-      {error && <div className="text-red-600 mb-3">{error}</div>}
+      {error && <div className="text-gray-300 mb-3">{error}</div>}
 
       {/* Items */}
       {!loading && items.length > 0 && (
