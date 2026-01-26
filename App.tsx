@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+
 import "@radix-ui/themes/styles.css";
 import { Theme } from "@radix-ui/themes";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
@@ -22,14 +23,32 @@ import ScrollToTop from "./src/utils/ScrollToTop";     // ✅ Added
 import GoogleAnalyticsTracker from "./src/components/GoogleAnalyticsTracker"
 import { CartProvider } from "./src/context/CartContext";
 import { ToastProvider } from "./src/context/ToastManager";
+import LoginModal from "./src/components/LoginModal";
+import { AUTH_EVENTS } from "./src/api/authEvent";
 
 const App: React.FC = () => {
+  const [showLogin, setShowLogin] = useState(false);
+
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      //setShowLogin(prev => prev || true);
+      console.log("in")
+      setShowLogin(true)
+    };
+
+    window.addEventListener(AUTH_EVENTS.UNAUTHORIZED, handleUnauthorized);
+
+    return () => {
+      window.removeEventListener(AUTH_EVENTS.UNAUTHORIZED, handleUnauthorized);
+    };
+  }, []);
+
   return (
     <Theme appearance="inherit" radius="large" scaling="100%">
       <ToastProvider>
         <CartProvider>
           <Router>
-            <GoogleAnalyticsTracker /> 
+            <GoogleAnalyticsTracker />
             <ScrollToTop />  {/* ✅ Scroll to top on route change */}
 
             <main className="min-h-screen">
@@ -55,8 +74,18 @@ const App: React.FC = () => {
                 <Route path="/policy/homecollection" element={<HomeCollection />} />
 
                 <Route path="*" element={<NotFound />} />
+
               </Routes>
             </main>
+            {/* 🔐 Global Login Popup */}
+            <LoginModal
+              isOpen={showLogin}
+              onClose={() => setShowLogin(false)}
+              onLoginSuccess={(user) => {
+                console.log("Logged in:", user);
+                window.location.reload()
+              }}
+            />
           </Router>
         </CartProvider>
       </ToastProvider>

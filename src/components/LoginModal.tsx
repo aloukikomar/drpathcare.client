@@ -117,6 +117,18 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLoginSuccess
                 >
                     ✕
                 </button>
+                <a href="/"
+                    // onClick={() => window.location.reload()}
+                    className="flex items-center space-x-2">
+                    <img
+                        src="/icons/logo1.png"
+                        className="
+                                          mt-0 
+                                          w-12 h-10            /* Mobile size */
+                                          object-contain
+                                        "
+                    />
+                </a>
 
                 <h2 className="text-2xl font-semibold text-center text-gray-900 mb-4">
                     {step === "mobile"
@@ -135,7 +147,7 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLoginSuccess
                             onChange={(e) => setMobile(e.target.value.replace(/\D/g, ""))}
                             placeholder="Enter your mobile number"
                             maxLength={10}
-                            className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none"
+                            className="w-full text-center border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none"
                         />
                         <button
                             type="submit"
@@ -171,7 +183,7 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLoginSuccess
                             onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
                             placeholder="Enter OTP"
                             maxLength={6}
-                            className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none"
+                            className="w-full text-center border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none"
                         />
                         <div className="flex items-center justify-between">
                             {timer > 0 ? (

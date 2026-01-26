@@ -134,6 +134,17 @@ const Header: React.FC<HeaderProps> = ({ showSearch = false }) => {
             </Link>
 
             <Link
+              to="/account?tab=reports"
+              className={`
+      font-medium transition-colors
+                  ? "text-primary"
+                  : "text-gray-700 hover:text-primary"}
+    `}
+            >
+              Reports
+            </Link>
+
+            <Link
               to="/about"
               className={`
       font-medium transition-colors

@@ -5,6 +5,7 @@ import type {
   AxiosRequestConfig,
   InternalAxiosRequestConfig,
 } from "axios";
+import { emitUnauthorized } from "./authEvent";
 
 /* ---------------------------------------------------
    Base URL
@@ -80,9 +81,11 @@ const createApiInstance = (): TypedAxiosInstance => {
         localStorage.removeItem("user");
         localStorage.removeItem("access");
         localStorage.removeItem("refresh");
+        emitUnauthorized();
 
-        window.location.href = "/";
-        return;
+
+        //window.location.href = "/";
+        return Promise.reject(error);;
       }
 
       // Extract backend message safely
