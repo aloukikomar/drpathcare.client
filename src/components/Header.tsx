@@ -258,6 +258,9 @@ const Header: React.FC<HeaderProps> = ({ showSearch = false }) => {
               <Link to="/products?product_type=lab_package" className="text-gray-700 hover:text-primary font-medium">
                 Packages
               </Link>
+              <Link to="/account?tab=reports" className="text-gray-700 hover:text-primary font-medium">
+                Reports
+              </Link>
               <Link to="/about" className="text-gray-700 hover:text-primary font-medium">
                 About
               </Link>
