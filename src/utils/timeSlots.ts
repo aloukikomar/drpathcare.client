@@ -30,3 +30,26 @@ export function isSlotExpired(slot: string) {
   const now = new Date();
   return now >= slotStartDate; 
 }
+
+/** "05:30" (24h) from a label like "5:30 AM - 6:00 AM" (start part). */
+export function toStartTime(slotLabel: string): string {
+  const [start] = slotLabel.split(" - ");
+  const d = parseTimeString(start);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+/** Local "YYYY-MM-DD" for today. */
+export function localTodayStr(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** True only if dateStr is today (local) and the slot's start time ("HH:MM") has been reached. */
+export function isSlotStarted(startTime: string, dateStr: string): boolean {
+  if (!startTime || dateStr !== localTodayStr()) return false;
+  const [h, m] = startTime.split(":").map(Number);
+  if (!Number.isFinite(h)) return false;
+  const start = new Date();
+  start.setHours(h, Number.isFinite(m) ? m : 0, 0, 0);
+  return new Date() >= start;
+}

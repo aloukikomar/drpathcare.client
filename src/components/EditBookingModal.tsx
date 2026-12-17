@@ -4,7 +4,8 @@ import { X, Calendar, Clock, Trash2, RefreshCcw } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { customerApi } from "../api/axios";
 import { useToast } from "../context/ToastManager";
-import { TIME_SLOTS } from "../utils/timeSlots"; // <-- shared timeslots
+import { localTodayStr } from "../utils/timeSlots";
+import { useTimeSlots } from "../hooks/useTimeSlots"; // active slots from the API (fallback: built-in list)
 
 interface Props {
   open: boolean;
@@ -50,6 +51,13 @@ const EditBookingModal: React.FC<Props> = ({ open, onClose, booking, onUpdated }
   const [notes, setNotes] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const { showToast } = useToast();
+  const { slots, loading: slotsLoading } = useTimeSlots();
+  // keep the booking's current slot visible even if it's no longer an active slot
+  const currentSlot: string = booking?.scheduled_time_slot ?? "";
+  const slotLabels = [
+    ...(currentSlot && !slots.some((s) => s.label === currentSlot) ? [currentSlot] : []),
+    ...slots.map((s) => s.label),
+  ];
 
   useEffect(() => {
     // prefill with booking's current schedule (if available)
@@ -122,7 +130,7 @@ const EditBookingModal: React.FC<Props> = ({ open, onClose, booking, onUpdated }
           role="dialog"
           aria-modal="true"
           aria-label="Edit booking"
-          className="bg-white rounded-2xl shadow-xl w-full max-w-md p-5"
+          className="bg-white rounded-2xl shadow-xl w-full max-w-md p-5 max-h-[calc(100dvh-2rem)] overflow-y-auto"
           initial={{ scale: 0.96, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.96, opacity: 0 }}
@@ -153,7 +161,7 @@ const EditBookingModal: React.FC<Props> = ({ open, onClose, booking, onUpdated }
               value={newDate}
               onChange={(e) => setNewDate(e.target.value)}
               className="w-full border rounded-lg p-2 text-sm"
-              min={new Date().toISOString().split("T")[0]}
+              min={localTodayStr()}
             />
           </div>
 
@@ -164,8 +172,11 @@ const EditBookingModal: React.FC<Props> = ({ open, onClose, booking, onUpdated }
               Select Time Slot
             </label>
 
+            {slotsLoading && slotLabels.length === 0 && (
+              <p className="text-xs text-gray-500">Loading slots…</p>
+            )}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {TIME_SLOTS.map((slot) => {
+              {slotLabels.map((slot) => {
                 const disabled = !!newDate && isSlotInPast(slot, newDate);
                 const active = newSlot === slot;
                 return (
@@ -174,7 +185,7 @@ const EditBookingModal: React.FC<Props> = ({ open, onClose, booking, onUpdated }
                     type="button"
                     onClick={() => !disabled && setNewSlot(slot)}
                     disabled={disabled}
-                    className={`text-sm p-2 rounded-lg border transition focus:outline-none
+                    className={`text-xs sm:text-sm whitespace-nowrap px-1.5 py-2 sm:p-2 rounded-lg border transition focus:outline-none
                       ${active
                         ? "bg-primary text-white border-primary"
                         : disabled

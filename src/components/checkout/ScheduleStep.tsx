@@ -1,7 +1,8 @@
 import React from "react";
 import StepHeader from "./StepHeader";
 import { useCheckout } from "../../context/CheckoutContext";
-import { TIME_SLOTS, isSlotExpired } from "../../utils/timeSlots";
+import { isSlotStarted, localTodayStr } from "../../utils/timeSlots";
+import { useTimeSlots } from "../../hooks/useTimeSlots";
 
 const ScheduleStep: React.FC = () => {
   const {
@@ -12,9 +13,9 @@ const ScheduleStep: React.FC = () => {
     selectedAddress,
   } = useCheckout();
 
-  const todayStr = new Date().toISOString().split("T")[0];
-
-  const isToday = selectedDate === todayStr;
+  const todayStr = localTodayStr();
+  const { slots, loading: slotsLoading } = useTimeSlots();
+  const slotMissing = !!selectedSlot && !slots.some((s) => s.label === selectedSlot);
 
   const handleDateChange = (date: string) => {
     setSelectedDate(date);
@@ -59,14 +60,15 @@ const ScheduleStep: React.FC = () => {
             onChange={(e) => setSelectedSlot(e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg"
           >
-            <option value="">Select slot</option>
+            <option value="">{slotsLoading ? "Loading slots…" : "Select slot"}</option>
+            {slotMissing && <option value={selectedSlot}>{selectedSlot}</option>}
 
-            {TIME_SLOTS.map((slot) => {
-              const expired = isToday ? isSlotExpired(slot) : false;
+            {slots.map((slot) => {
+              const expired = isSlotStarted(slot.start_time, selectedDate);
 
               return (
-                <option key={slot} value={slot} disabled={expired}>
-                  {slot} {expired ? "(Unavailable)" : ""}
+                <option key={slot.label} value={slot.label} disabled={expired}>
+                  {slot.label} {expired ? "(Unavailable)" : ""}
                 </option>
               );
             })}
