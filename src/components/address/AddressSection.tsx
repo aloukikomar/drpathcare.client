@@ -28,6 +28,7 @@ export default function AddressSection({
   const [selected, setSelected] = useState<Address | null>(externalSelected || null);
   const [openModal, setOpenModal] = useState(false);
   const [editing, setEditing] = useState<Address | null>(null);
+  const [geoNote, setGeoNote] = useState<string | null>(null);
 
   const fetchAddresses = async () => {
     setLoading(true);
@@ -104,6 +105,15 @@ export default function AddressSection({
         </button>
       </div>
 
+      {geoNote && (
+        <div role="status" className="mb-3 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 flex items-start justify-between gap-2">
+          <span>{geoNote}</span>
+          <button type="button" onClick={() => setGeoNote(null)} className="text-amber-700 underline shrink-0 min-h-[32px]">
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {loading ? (
         <div className="py-8 text-center text-sm text-gray-500">Loading addresses...</div>
       ) : addresses.length === 0 ? (
@@ -124,7 +134,8 @@ export default function AddressSection({
         onClose={() => setOpenModal(false)}
         address={editing}
         customerId={customerId}
-        onSaved={(a) => {
+        onSaved={(a, extra) => {
+          setGeoNote(extra?.geoNote || null);
           handleSaved(a);
           setOpenModal(false);
         }}

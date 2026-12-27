@@ -50,9 +50,11 @@ export default function AddressLocation({ address, onChanged }: { address: any; 
         addressId={address.id}
         geo={g}
         areaHint={area || null}
+        addressPincode={loc.pincode || address.pincode || null}
         onSaved={(res) => {
           const w = saveWarnings(res);
-          showToast?.(w[0] || "Location saved", w.length ? "info" : "success");
+          const done = res?.pincode_replaced ? `Location saved. Pincode changed to ${res.pincode_replaced.pincode}.` : "Location saved";
+          showToast?.(w[0] || done, w.length ? "info" : "success");
           onChanged?.();
         }}
       />

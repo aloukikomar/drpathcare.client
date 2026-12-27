@@ -2,6 +2,7 @@
 import React from "react";
 import { MapPin, Pencil, Trash2, Star } from "lucide-react";
 import AddressLocation from "./address/AddressLocation";
+import { titleCase } from "../api/geo";
 
 const AddressItem: React.FC<{
   addr: any;
@@ -16,8 +17,8 @@ const AddressItem: React.FC<{
   const line2 = addr.line2 || "";
 
   const rest = [
-    addr.location?.city,
-    addr.location?.state,
+    titleCase(addr.location?.city),
+    titleCase(addr.location?.state),
     addr.location?.pincode,
   ]
     .filter(Boolean)
@@ -62,6 +63,9 @@ const AddressItem: React.FC<{
         {/* RIGHT BUTTONS */}
         <div className="flex sm:flex-col items-start sm:items-end gap-2">
           <button
+            type="button"
+            aria-label="Edit address"
+            title="Edit address"
             onClick={onEdit}
             className="p-2 border rounded text-gray-600 hover:bg-gray-50 hover:text-primary"
           >
@@ -69,6 +73,9 @@ const AddressItem: React.FC<{
           </button>
 
           <button
+            type="button"
+            aria-label="Delete address"
+            title="Delete address"
             onClick={onDelete}
             className="p-2 border rounded text-gray-600 hover:bg-gray-50 hover:text-red-600"
           >
@@ -77,6 +84,9 @@ const AddressItem: React.FC<{
 
           {!isDefault && (
             <button
+              type="button"
+              aria-label="Set as default"
+              title="Set as default"
               onClick={onSetDefault}
               className="p-2 border rounded text-gray-600 hover:bg-gray-50 hover:text-yellow-600"
             >

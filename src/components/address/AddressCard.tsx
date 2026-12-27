@@ -1,6 +1,7 @@
 // components/address/AddressCard.tsx
 import { Pencil } from "lucide-react";
 import AddressLocation from "./AddressLocation";
+import { titleCase } from "../../api/geo";
 
 export interface Address {
   id: number;
@@ -26,8 +27,8 @@ interface Props {
 }
 
 export default function AddressCard({ address, selected, disabled, onClick, onEdit, onLocationChanged }: Props) {
-  const city = address.city || address.location?.city || "";
-  const state = address.state || address.location?.state || "";
+  const city = titleCase(address.city || address.location?.city || "");
+  const state = titleCase(address.state || address.location?.state || "");
   const pincode = address.pincode || address.location?.pincode || "";
 
   return (

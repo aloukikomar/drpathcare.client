@@ -21,6 +21,7 @@ const AccountAddresses = () => {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<any | null>(null);
+  const [geoNote, setGeoNote] = useState<string | null>(null);
   const { showToast } = useToast();
 
   // --------------------------
@@ -50,6 +51,14 @@ const AccountAddresses = () => {
 
   return (
     <>
+      {geoNote && (
+        <div role="status" className="mb-3 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 flex items-start justify-between gap-2">
+          <span>{geoNote}</span>
+          <button type="button" onClick={() => setGeoNote(null)} className="text-amber-700 underline shrink-0 min-h-[32px]">
+            Dismiss
+          </button>
+        </div>
+      )}
       <AccountTable
         title="Addresses"
         items={addresses}
@@ -84,7 +93,8 @@ const AccountAddresses = () => {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         address={editing}
-        onSaved={() => {
+        onSaved={(_a, extra) => {
+          setGeoNote(extra?.geoNote || null);
           setModalOpen(false);
           refresh();
         }}
