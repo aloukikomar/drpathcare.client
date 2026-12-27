@@ -1,8 +1,19 @@
 // components/address/AddressModal.tsx
 
 import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { MapPin, X } from "lucide-react";
 import { customerApi } from "../../api/axios";
+import LocationPicker, { CONSENT_TEXT } from "./LocationPicker";
+import {
+  coordText,
+  getGeoConfig,
+  saveWarnings,
+  saveWithConfirms,
+  savedGeo,
+  toBody,
+  type PickedLocation,
+  type SavedGeo,
+} from "../../api/geo";
 
 interface LocationOption {
   id: number;
@@ -40,6 +51,14 @@ export default function AddressModal({
 
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  // Saved location (optional). Saved address: saved straight away by the picker.
+  // New address: the pin is kept here and saved after the address.
+  const [geoReady, setGeoReady] = useState(false);
+  const [geo, setGeo] = useState<SavedGeo | null>(null);
+  const [draftPin, setDraftPin] = useState<PickedLocation | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [geoNote, setGeoNote] = useState<string | null>(null);
+
   // Populate modal fields when opened
   useEffect(() => {
     if (!open) return;
@@ -58,7 +77,27 @@ export default function AddressModal({
 
     setLocationOptions([]);
     setError(null);
+
+    setGeo(savedGeo(address));
+    setDraftPin(null);
+    setPickerOpen(false);
+    setGeoNote(null);
+    if (address?.id) setGeoReady("geo" in address);
+    else {
+      setGeoReady(false);
+      getGeoConfig().then((c) => setGeoReady(c.available));
+    }
   }, [open, address]);
+
+  const refreshGeo = async () => {
+    if (!address?.id) return;
+    try {
+      const a: any = await customerApi.get(`client/addresses/${address.id}/`);
+      setGeo(savedGeo(a));
+    } catch {
+      /* keep what we have */
+    }
+  };
 
   // Autocomplete search
   useEffect(() => {
@@ -125,6 +164,21 @@ export default function AddressModal({
         saved = await customerApi.patch(`client/addresses/${address.id}/`, payload);
       } else {
         saved = await customerApi.post(`client/addresses/`, payload);
+      }
+
+      // New address with a pin: save the pin now (optional; never blocks the address)
+      if (!address?.id && draftPin && saved?.id) {
+        const r = await saveWithConfirms(saved.id, toBody(draftPin), async (q) => window.confirm(q));
+        if (!r.ok && r.message) {
+          window.alert(`Your address was saved, but the location wasn't: ${r.message}`);
+        }
+        if (r.ok) {
+          try {
+            saved = await customerApi.get(`client/addresses/${saved.id}/`);
+          } catch {
+            /* the list refresh will pick it up */
+          }
+        }
       }
 
       onSaved?.(saved);
@@ -227,6 +281,57 @@ export default function AddressModal({
           )}
         </div>
 
+
+        {/* Saved location (optional) */}
+        {geoReady && (
+          <div className="mt-4 rounded-lg border p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0 text-sm">
+                <div className="font-medium text-gray-900">Location on map <span className="font-normal text-gray-500">(optional)</span></div>
+                {address?.id ? (
+                  geo ? (
+                    <div className={geo.stale ? "text-amber-800" : "text-gray-600"}>
+                      {geo.stale
+                        ? "Your address changed. Please confirm your location."
+                        : `Location saved${geo.accuracy_m != null ? ` (±${geo.accuracy_m} m)` : ""}`}
+                    </div>
+                  ) : (
+                    <div className="text-gray-600">Helps our phlebotomist find you.</div>
+                  )
+                ) : draftPin ? (
+                  <div className="text-gray-600">
+                    Pin ready <span className="tabular-nums">({coordText(draftPin.lat, draftPin.lng)})</span>. It's saved with the address.
+                  </div>
+                ) : (
+                  <div className="text-gray-600">Helps our phlebotomist find you.</div>
+                )}
+                {geoNote && <div className="text-amber-800">{geoNote}</div>}
+              </div>
+              <button
+                type="button"
+                onClick={() => setPickerOpen(true)}
+                className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded border border-primary px-3 text-sm font-medium text-primary hover:bg-sky-50"
+              >
+                <MapPin className="h-4 w-4" />
+                {geo || draftPin ? "Update location" : "Set location on map"}
+              </button>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-gray-500">{CONSENT_TEXT}</p>
+            <LocationPicker
+              open={pickerOpen}
+              onClose={() => setPickerOpen(false)}
+              addressId={address?.id ?? null}
+              geo={address?.id ? geo : null}
+              areaHint={selectedLocation ? `${selectedLocation.pincode} ${selectedLocation.city}` : null}
+              onPicked={(p) => setDraftPin(p)}
+              onSaved={(res) => {
+                const w = saveWarnings(res);
+                setGeoNote(w[0] || null);
+                refreshGeo();
+              }}
+            />
+          </div>
+        )}
 
         {/* Default toggle */}
         <label className="flex items-center gap-2 mt-4 text-sm">

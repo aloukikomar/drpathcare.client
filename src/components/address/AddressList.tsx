@@ -8,9 +8,10 @@ interface Props {
   disabled?: boolean;
   onSelect?: (a: Address) => void;
   onEdit?: (a: Address) => void;
+  onLocationChanged?: () => void;
 }
 
-export default function AddressList({ addresses, selected, disabled, onSelect, onEdit }: Props) {
+export default function AddressList({ addresses, selected, disabled, onSelect, onEdit, onLocationChanged }: Props) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       {addresses.map((a) => (
@@ -21,6 +22,7 @@ export default function AddressList({ addresses, selected, disabled, onSelect, o
           disabled={disabled}
           onClick={onSelect}
           onEdit={onEdit}
+          onLocationChanged={onLocationChanged}
         />
       ))}
     </div>

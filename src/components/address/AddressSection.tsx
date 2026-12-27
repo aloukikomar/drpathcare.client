@@ -114,6 +114,7 @@ export default function AddressSection({
           selected={selected}
           onSelect={handleSelect}
           onEdit={handleEdit}
+          onLocationChanged={fetchAddresses}
           disabled={disableChange}
         />
       )}

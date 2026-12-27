@@ -9,7 +9,7 @@ const Privacy = () => {
 
           {/* Last Updated */}
           <p className="text-sm text-gray-500">
-            <strong className="text-gray-700">Last Updated:</strong> 26-Oct-2025
+            <strong className="text-gray-700">Last Updated:</strong> 27-Dec-2026
           </p>
 
           {/* Intro */}
@@ -60,6 +60,18 @@ const Privacy = () => {
               <li>Device information</li>
               <li>Cookies & usage analytics</li>
             </ul>
+
+            <p className="font-medium text-gray-900 mt-3">e) Location of your collection address (optional)</p>
+            <p>
+              If you choose to, we save a map location (a pin) with your collection address. You can
+              set it from your device's current location, by picking the spot on a map, or by pasting a
+              map link or an address. We use it only to help our phlebotomist find you for home sample
+              collection. It is shown to the DrPathCare staff handling your booking (including the
+              phlebotomist), in the same way as your address, and is not shared with third parties for
+              marketing. We do not track your location: it is read only when you ask us to. Maps and
+              address lookups are provided by Google Maps. You can update the location at any time from
+              your saved addresses, or contact our support team to have it corrected or removed.
+            </p>
           </section>
 
           {/* 2. How We Use Your Information */}

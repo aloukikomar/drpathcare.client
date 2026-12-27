@@ -1,13 +1,15 @@
 // src/components/account/AddressItem.tsx
 import React from "react";
 import { MapPin, Pencil, Trash2, Star } from "lucide-react";
+import AddressLocation from "./address/AddressLocation";
 
 const AddressItem: React.FC<{
   addr: any;
   onEdit?: () => void;
   onDelete?: () => void;
   onSetDefault?: () => void;
-}> = ({ addr, onEdit, onDelete, onSetDefault }) => {
+  onLocationChanged?: () => void;
+}> = ({ addr, onEdit, onDelete, onSetDefault, onLocationChanged }) => {
   const isDefault = addr?.is_default;
 
   const line1 = addr.line1 || "";
@@ -50,6 +52,11 @@ const AddressItem: React.FC<{
               Default Address
             </div>
           )}
+
+          {/* Saved location (pin) */}
+          <div className="ml-6 sm:ml-8">
+            <AddressLocation address={addr} onChanged={onLocationChanged} />
+          </div>
         </div>
 
         {/* RIGHT BUTTONS */}

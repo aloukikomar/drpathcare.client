@@ -99,7 +99,12 @@ const createApiInstance = (): TypedAxiosInstance => {
         error.message ||
         "Unknown API error";
 
-      return Promise.reject(new Error(msg));
+      // Keep the status / body on the Error for callers that need a code
+      // (e.g. the location picker's 409 replace and outside-India confirms).
+      const err = new Error(msg) as Error & { status?: number; data?: any };
+      err.status = status;
+      err.data = error.response?.data;
+      return Promise.reject(err);
     }
   );
 

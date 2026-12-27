@@ -74,6 +74,7 @@ const AccountAddresses = () => {
             }}
             onDelete={() => handleDelete(addr.id)}
             onSetDefault={() => handleSetDefault(addr.id)}
+            onLocationChanged={refresh}
           />
         )}
       />

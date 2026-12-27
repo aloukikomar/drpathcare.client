@@ -1,5 +1,6 @@
 // components/address/AddressCard.tsx
 import { Pencil } from "lucide-react";
+import AddressLocation from "./AddressLocation";
 
 export interface Address {
   id: number;
@@ -11,6 +12,7 @@ export interface Address {
   is_default?: boolean;
   location?: { id: number; city?: string; state?: string; pincode?: string };
   user?: any;
+  geo?: any;
 }
 
 interface Props {
@@ -19,9 +21,11 @@ interface Props {
   disabled?: boolean;
   onClick?: (addr: Address) => void;
   onEdit?: (addr: Address) => void;
+  /** After the saved location changed (refresh the list). */
+  onLocationChanged?: () => void;
 }
 
-export default function AddressCard({ address, selected, disabled, onClick, onEdit }: Props) {
+export default function AddressCard({ address, selected, disabled, onClick, onEdit, onLocationChanged }: Props) {
   const city = address.city || address.location?.city || "";
   const state = address.state || address.location?.state || "";
   const pincode = address.pincode || address.location?.pincode || "";
@@ -57,6 +61,7 @@ export default function AddressCard({ address, selected, disabled, onClick, onEd
       {address.is_default && (
         <div className="mt-2 text-xs text-green-700">✅ Default Address</div>
       )}
+      {!disabled && <AddressLocation address={address} onChanged={onLocationChanged} />}
     </div>
   );
 }
