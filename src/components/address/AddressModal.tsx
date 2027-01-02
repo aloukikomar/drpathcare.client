@@ -2,8 +2,11 @@
 // Add / edit an address (checkout and Account > Addresses).
 // Top: "Search society, building or area" prefills the fields and sets a pin;
 // a small map opens straight away so the customer can check the pin.
+// `linkMode`: the same form, drawn inline on the public "confirm your address"
+// page (/location/:token) with a Landmark field and Keep / Set new for the pin;
+// the save goes to the link's submit instead of client/addresses/.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, MapPin, X } from "lucide-react";
 import { customerApi } from "../../api/axios";
 import LocationPicker, { CONSENT_TEXT } from "./LocationPicker";
@@ -36,12 +39,23 @@ export interface AddressSavedExtra {
   geoNote?: string | null;
 }
 
+/** What the public link page submits (the server validates like client/addresses/). */
+export interface LinkSubmitBody {
+  line1: string;
+  line2: string;
+  landmark: string;
+  pincode: string;
+  pin: ({ choice: "keep" } | ({ choice: "new" } & GeoBody));
+}
+
 interface AddressModalProps {
   open: boolean;
   onClose: () => void;
   onSaved?: (addr: any, extra?: AddressSavedExtra) => void;
   address?: any | null;
   customerId?: number | null;
+  /** Public link page: inline form; onSubmit throws the API error (status / data). */
+  linkMode?: { greeting: ReactNode; onSubmit: (body: LinkSubmitBody) => Promise<void> };
 }
 
 type DraftMeta = { kind: "place" | "area" | "point" | "manual"; name?: string; source?: string };
@@ -51,10 +65,11 @@ function formatDistance(m?: number | null): string {
   return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km`;
 }
 
-export default function AddressModal({ open, onClose, onSaved, address, customerId }: AddressModalProps) {
+export default function AddressModal({ open, onClose, onSaved, address, customerId, linkMode }: AddressModalProps) {
   const [flatNo, setFlatNo] = useState("");
   const [line1, setLine1] = useState("");
   const [line2, setLine2] = useState("");
+  const [landmark, setLandmark] = useState("");
   const [isDefault, setIsDefault] = useState(false);
 
   // Pincode (6 digits) → our pincode master → City / State (read-only) + location id
@@ -107,6 +122,7 @@ export default function AddressModal({ open, onClose, onSaved, address, customer
     setFlatNo("");
     setLine1(address?.line1 || "");
     setLine2(address?.line2 || "");
+    setLandmark(address?.landmark || "");
     setIsDefault(Boolean(address?.is_default));
     if (address?.location && typeof address.location === "object") {
       knownLoc.current.set(String(address.location.pincode), address.location);
@@ -342,6 +358,46 @@ export default function AddressModal({ open, onClose, onSaved, address, customer
     setLoading(true);
     setError(null);
 
+    if (linkMode) {
+      let body: LinkSubmitBody = {
+        line1: joinLine1(flatNo, line1),
+        line2: line2.trim(),
+        landmark: landmark.trim(),
+        pincode: String(selectedLocation!.pincode),
+        pin: draftPin ? { choice: "new", ...toBody(draftPin) } : { choice: "keep" },
+      };
+      try {
+        for (let i = 0; i < 2; i++) {
+          try {
+            await linkMode.onSubmit(body);
+            return;
+          } catch (e) {
+            const ge = geoErr(e);
+            if (ge.code === "outside_india" && body.pin.choice === "new" && !body.pin.allow_outside_india) {
+              const ok = await confirmInline(ge.message || "This location is outside India. Save it anyway?", "Yes, save it", "Go back");
+              if (!ok) return;
+              body = { ...body, pin: { ...body.pin, allow_outside_india: true } };
+              continue;
+            }
+            const f = ge.data?.fields || {};
+            if (f.line1 || f.pincode || f.location) {
+              setFieldErrors({ line1: f.line1 ? String(f.line1) : undefined, location: f.pincode || f.location ? String(f.pincode || f.location) : undefined });
+              return;
+            }
+            if (f.landmark || f.line2) {
+              setError(String(f.landmark || f.line2));
+              return;
+            }
+            setError(ge.message);
+            return;
+          }
+        }
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
     const payload: any = {
       line1: joinLine1(flatNo, line1),
       line2: line2.trim(),
@@ -401,24 +457,34 @@ export default function AddressModal({ open, onClose, onSaved, address, customer
   const inputCls = (bad?: string) => `w-full border px-3 py-2 rounded ${bad ? "border-red-400" : ""}`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className={linkMode ? "relative" : "fixed inset-0 z-50 flex items-center justify-center"}>
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+      {!linkMode && <div className="absolute inset-0 bg-black/40" onClick={onClose} />}
 
-      {/* Modal */}
-      <div className="relative bg-white rounded-lg shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 z-10">
+      {/* Modal (inline card on the link page) */}
+      <div
+        className={
+          linkMode
+            ? "relative w-full rounded-lg border bg-white p-4 shadow-sm sm:p-5"
+            : "relative bg-white rounded-lg shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 z-10"
+        }
+      >
         {/* Header */}
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-lg font-semibold">{address ? "Edit Address" : "Add Address"}</h2>
-          <button onClick={onClose} aria-label="Close">
-            <X className="w-5 h-5 text-gray-500 hover:text-gray-800" />
-          </button>
-        </div>
+        {linkMode ? (
+          <div className="mb-4">{linkMode.greeting}</div>
+        ) : (
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-lg font-semibold">{address ? "Edit Address" : "Add Address"}</h2>
+            <button onClick={onClose} aria-label="Close">
+              <X className="w-5 h-5 text-gray-500 hover:text-gray-800" />
+            </button>
+          </div>
+        )}
 
-        {error && <p className="text-sm text-red-600 mb-2">{error}</p>}
+        {error && !linkMode && <p className="text-sm text-red-600 mb-2">{error}</p>}
 
         {/* Search (hidden without a Maps key) */}
-        <AddressSearchBox onPick={applyPick} nearAddressId={address?.id ?? null} autoFocus />
+        <AddressSearchBox onPick={applyPick} nearAddressId={linkMode ? null : address?.id ?? null} autoFocus={!linkMode} />
 
         {/* Flat / house no. (UI only: saved at the start of line 1) */}
         <label htmlFor="addr-flat" className="block text-sm mb-1">Flat / house no.</label>
@@ -429,7 +495,7 @@ export default function AddressModal({ open, onClose, onSaved, address, customer
           autoComplete="dp-flat"
           value={flatNo}
           maxLength={60}
-          placeholder={address?.id ? "Only if it's not already in the line below" : "e.g. A-1203"}
+          placeholder={address?.id || linkMode ? "Only if it's not already in the line below" : "e.g. A-1203"}
           onChange={(e) => setFlatNo(e.target.value)}
           className={inputCls()}
         />
@@ -458,7 +524,7 @@ export default function AddressModal({ open, onClose, onSaved, address, customer
           <div className="mb-3" />
         )}
 
-        <label htmlFor="addr-line2" className="block text-sm mb-1">Area / locality, landmark</label>
+        <label htmlFor="addr-line2" className="block text-sm mb-1">{linkMode ? "Area / locality" : "Area / locality, landmark"}</label>
         <input
           id="addr-line2"
           name="dp-line2"
@@ -470,6 +536,22 @@ export default function AddressModal({ open, onClose, onSaved, address, customer
           }}
           className={`${inputCls()} mb-3`}
         />
+
+        {linkMode && (
+          <>
+            <label htmlFor="addr-landmark" className="block text-sm mb-1">Landmark</label>
+            <input
+              id="addr-landmark"
+              name="dp-landmark"
+              autoComplete="dp-landmark"
+              value={landmark}
+              maxLength={150}
+              placeholder="e.g. Near City Hospital"
+              onChange={(e) => setLandmark(e.target.value)}
+              className={`${inputCls()} mb-3`}
+            />
+          </>
+        )}
 
         {/* Pincode → City / State (read-only, from our pincode master) */}
         <label htmlFor="addr-pincode" className="block text-sm mb-1">Pincode *</label>
@@ -545,14 +627,44 @@ export default function AddressModal({ open, onClose, onSaved, address, customer
         {geoReady && (
           <div className="mt-4 rounded-lg border p-3">
             <div className="text-sm font-medium text-gray-900">
-              Location on map <span className="font-normal text-gray-500">(optional)</span>
+              Location on map {!(linkMode && geo) && <span className="font-normal text-gray-500">(optional)</span>}
             </div>
+
+            {/* Link page with a saved pin: Keep current / Set new */}
+            {linkMode && geo && (
+              <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Location">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!draftPin}
+                  onClick={() => {
+                    setDraftPin(null);
+                    setDraftMeta(null);
+                    setPinOffer(null);
+                  }}
+                  className={`min-h-[44px] rounded border px-2 text-sm font-medium ${!draftPin ? "border-primary bg-sky-50 text-primary" : "text-gray-700 hover:bg-gray-50"}`}
+                >
+                  Keep current location
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!!draftPin}
+                  onClick={() => setPickerOpen(true)}
+                  className={`min-h-[44px] rounded border px-2 text-sm font-medium ${draftPin ? "border-primary bg-sky-50 text-primary" : "text-gray-700 hover:bg-gray-50"}`}
+                >
+                  Set new location
+                </button>
+              </div>
+            )}
 
             {draftPin ? (
               <p className={`mt-1 text-sm ${draftMeta?.kind === "area" ? "text-amber-800" : "text-gray-600"}`}>
                 {draftMeta?.kind === "area" && <AlertTriangle className="mr-1 inline h-4 w-4 align-[-3px]" />}
                 {draftText}
               </p>
+            ) : linkMode && geo ? (
+              <p className="mt-2 text-sm text-gray-600">We'll keep your saved location. If the pin isn't at your gate, drag it or tap Set new location.</p>
             ) : address?.id && geo ? (
               <p className={`mt-1 text-sm ${geo.stale ? "text-amber-800" : "text-gray-600"}`}>
                 {geo.stale
@@ -563,6 +675,26 @@ export default function AddressModal({ open, onClose, onSaved, address, customer
               <p className="mt-1 text-sm text-gray-600">Helps our phlebotomist find you.</p>
             )}
             {geoNote && <p className="mt-1 text-sm text-amber-800">{geoNote}</p>}
+
+            {/* Link page, keeping the saved pin: show it; dragging it makes it a new pin */}
+            {linkMode && geo && !draftPin && config?.browser_key && !mapOff && (
+              <div className="mt-2">
+                <LocationMap
+                  apiKey={config.browser_key}
+                  mapId={config.map_id}
+                  center={{ lat: geo.lat, lng: geo.lng }}
+                  zoom={17}
+                  pin={{ lat: geo.lat, lng: geo.lng }}
+                  onMove={(lat, lng) => {
+                    setDraftPin({ method: "pin", lat, lng });
+                    setDraftMeta({ kind: "manual" });
+                    if (dragCheck.current) clearTimeout(dragCheck.current);
+                    dragCheck.current = setTimeout(() => checkPinPincode({ method: "pin", lat, lng }), 700);
+                  }}
+                  onUnavailable={() => setMapOff(true)}
+                />
+              </div>
+            )}
 
             {/* Q3: the map opens by itself after a search, to check the pin */}
             {showMiniMap && draftPin && (
@@ -587,7 +719,7 @@ export default function AddressModal({ open, onClose, onSaved, address, customer
             )}
 
             <div className="mt-2 flex flex-wrap gap-2">
-              {!showMiniMap && (
+              {!showMiniMap && !(linkMode && geo && !draftPin) && (
                 <button
                   type="button"
                   onClick={() => setPickerOpen(true)}
@@ -597,7 +729,7 @@ export default function AddressModal({ open, onClose, onSaved, address, customer
                   {draftPin ? "Adjust on map" : geo ? "Update location" : "Set location on map"}
                 </button>
               )}
-              {draftPin && (
+              {draftPin && !(linkMode && geo) && (
                 <button
                   type="button"
                   onClick={() => {
@@ -616,8 +748,8 @@ export default function AddressModal({ open, onClose, onSaved, address, customer
               open={pickerOpen}
               onClose={() => setPickerOpen(false)}
               // A saved address with no draft saves straight away; otherwise the pin comes back here
-              addressId={address?.id && !draftPin ? address.id : null}
-              geo={address?.id && !draftPin ? geo : null}
+              addressId={!linkMode && address?.id && !draftPin ? address.id : null}
+              geo={!linkMode && address?.id && !draftPin ? geo : null}
               initialPick={draftPin}
               addressPincode={selectedLocation?.pincode ?? null}
               areaHint={selectedLocation ? `${selectedLocation.pincode} ${selectedLocation.city}` : null}
@@ -641,16 +773,26 @@ export default function AddressModal({ open, onClose, onSaved, address, customer
         )}
 
         {/* Default toggle */}
-        <label className="flex items-center gap-2 mt-4 text-sm">
-          <input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} />
-          Set as default address
-        </label>
+        {!linkMode && (
+          <label className="flex items-center gap-2 mt-4 text-sm">
+            <input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} />
+            Set as default address
+          </label>
+        )}
+
+        {linkMode && error && (
+          <p role="alert" className="mt-4 text-sm text-red-600">
+            {error}
+          </p>
+        )}
 
         {/* Actions */}
         <div className="flex gap-2 mt-5">
-          <button onClick={onClose} className="flex-1 border py-2 rounded">
-            Cancel
-          </button>
+          {!linkMode && (
+            <button onClick={onClose} className="flex-1 border py-2 rounded">
+              Cancel
+            </button>
+          )}
           <button
             onClick={handleSave}
             disabled={loading || pincodeBusy}
@@ -665,7 +807,7 @@ export default function AddressModal({ open, onClose, onSaved, address, customer
     active:scale-[.98]
   "
           >
-            {loading ? "Saving..." : address ? "Update" : "Save"}
+            {loading ? "Saving..." : linkMode ? "Save" : address ? "Update" : "Save"}
           </button>
         </div>
       </div>

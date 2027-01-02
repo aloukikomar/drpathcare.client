@@ -3,7 +3,7 @@
 // All parsing and Google lookups happen on our backend (client/geo/*). The browser
 // only loads the Maps JavaScript API to show the map, with the key served at
 // runtime by geo/config/ (never a VITE_ variable).
-import { customerApi } from "./axios";
+import { customerApi, publicApi } from "./axios";
 
 export type GeoMethod = "device" | "pin" | "link" | "coordinates" | "search";
 
@@ -81,9 +81,28 @@ export interface Prefill {
   location_match?: "exact" | "reverse" | "none";
 }
 
+/**
+ * Link mode: the public "confirm your address" page (/location/:token). Every
+ * geo and pincode call goes to the token-scoped public endpoints (token in the
+ * POST body, never in a URL), and the Maps key comes from the link's view
+ * response. Set while that page is mounted; null everywhere else.
+ */
+let linkMode: { token: string; config: GeoConfig } | null = null;
+
+export function setGeoLinkMode(m: { token: string; browser_key: string | null; map_id: string | null } | null) {
+  linkMode = m ? { token: m.token, config: { browser_key: m.browser_key, map_id: m.map_id, available: true } } : null;
+  configPromise = null;
+}
+
+export const inLinkMode = () => !!linkMode;
+
+const linkPost = (path: string, body: Record<string, unknown>): Promise<any> =>
+  publicApi.post(`public/location-link/${path}/`, { ...body, token: linkMode!.token });
+
 let configPromise: Promise<GeoConfig> | null = null;
 
 export function getGeoConfig(): Promise<GeoConfig> {
+  if (linkMode) return Promise.resolve(linkMode.config);
   if (!configPromise) {
     configPromise = customerApi
       .get("geo/config/")
@@ -130,12 +149,20 @@ export type ParseResult =
 
 /** Geo lookups are POST with a JSON body: customer text and coordinates stay out of URLs and logs. */
 function geoPost(path: "search" | "autocomplete" | "place" | "reverse" | "center", body: Record<string, unknown>): Promise<any> {
+  // Link mode: the server forces `near` to the link's address
+  if (linkMode) return linkPost(`geo/${path}`, body);
   return customerApi.post(`client/geo/${path}/`, body);
 }
 
-export const parseLocation = (text: string): Promise<ParseResult> => customerApi.post("client/geo/parse/", { text });
+export const parseLocation = (text: string): Promise<ParseResult> =>
+  linkMode ? linkPost("geo/parse", { text }) : customerApi.post("client/geo/parse/", { text });
 
 export async function searchLocations(q: string, near?: number | null): Promise<Place[]> {
+  if (linkMode) {
+    // No free search on the link: centre on the link's address (pin or pincode area)
+    const c: any = await geoPost("center", {});
+    return c && typeof c.lat === "number" && c.kind !== "country" ? [{ label: "", lat: c.lat, lng: c.lng }] : [];
+  }
   const r: any = await geoPost("search", { q, ...(near ? { near } : {}) });
   return (r?.results ?? r ?? []) as Place[];
 }
@@ -192,6 +219,15 @@ export async function reverseFull(
 export async function findPincode(pincode: string): Promise<LocationOption | null> {
   const pc = String(pincode || "").trim();
   if (!/^\d{6}$/.test(pc)) return null;
+  if (linkMode) {
+    try {
+      const row: any = await linkPost("pincode", { pincode: pc });
+      return row && row.id ? (row as LocationOption) : null;
+    } catch (e: any) {
+      if (e?.status === 404) return null;
+      throw e;
+    }
+  }
   const r: any = await customerApi.get(`client/location/?search=${encodeURIComponent(pc)}`);
   const list: LocationOption[] = r?.results || r?.data?.results || r?.data || [];
   return (Array.isArray(list) ? list : []).find((x) => String(x.pincode) === pc) || null;

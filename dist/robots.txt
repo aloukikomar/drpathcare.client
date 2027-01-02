@@ -1,14 +1,19 @@
 User-agent: Googlebot
 Allow: /
+Disallow: /location
 
 User-agent: Bingbot
 Allow: /
+Disallow: /location
 
 User-agent: Twitterbot
 Allow: /
+Disallow: /location
 
 User-agent: facebookexternalhit
 Allow: /
+Disallow: /location
 
 User-agent: *
 Allow: /
+Disallow: /location

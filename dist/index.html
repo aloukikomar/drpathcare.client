@@ -41,19 +41,64 @@
   <!-- GOOGLE ANALYTICS (GA4) -->
   <!-- ========================= -->
 
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZMLBM5GTYV"></script>
   <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
+    // The customer's address link (/location/<token>, then /location) carries a secret token in
+    // its path. Google tags read document.location on their own (GA, the linked
+    // Ads tag, tag diagnostics), so on that path no Google tag is loaded at all,
+    // and the page sends no referrer. A stub gtag() keeps calls harmless.
+    (function () {
+      var secret = /^\/location(\/|$)/.test(location.pathname);
+      window.__dpSecretPage = secret;
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { window.dataLayer.push(arguments); };
 
-    gtag('config', 'G-ZMLBM5GTYV', {
-      send_page_view: false
-    });
+      function meta(name, content) {
+        var m = document.createElement('meta');
+        m.name = name;
+        m.content = content;
+        document.head.appendChild(m);
+      }
+      if (secret) {
+        meta('referrer', 'strict-origin');
+        var robots = document.querySelector('meta[name="robots"]');
+        if (robots) robots.content = 'noindex, nofollow';
+        window['ga-disable-G-ZMLBM5GTYV'] = true;
+        window['ga-disable-AW-391882882'] = true;
+        return;
+      }
+
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-ZMLBM5GTYV';
+      document.head.appendChild(s);
+      window.__dpGtagLoaded = true;
+      gtag('js', new Date());
+      gtag('config', 'G-ZMLBM5GTYV', { send_page_view: false });
+
+      // An in-app move to /location/... after the tags loaded: switch the tags
+      // off first, then open it as a full page load (which loads no tags), so
+      // no history-change hit can carry the token.
+      function guard(orig) {
+        return function (state, title, url) {
+          if (url != null) {
+            var u = new URL(String(url), location.href);
+            if (u.origin === location.origin && /^\/location(\/|$)/.test(u.pathname)) {
+              window['ga-disable-G-ZMLBM5GTYV'] = true;
+              window['ga-disable-AW-391882882'] = true;
+              location.assign(u.href);
+              return;
+            }
+          }
+          return orig.apply(this, arguments);
+        };
+      }
+      history.pushState = guard(history.pushState);
+      history.replaceState = guard(history.replaceState);
+    })();
   </script>
-  <!-- We disable auto page_view because React Router handles it -->
-  <script type="module" crossorigin src="/assets/index-BHOU92Lg.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-Dfg2ZnES.css">
+  <!-- Auto page_view is off: React Router sends it (src/utils/gtag.ts), never on /location/ -->
+  <script type="module" crossorigin src="/assets/index-V49nx3QU.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-dI4QLD7s.css">
 </head>
 
 <body>

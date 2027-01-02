@@ -41,7 +41,7 @@ const normalizeUrl = (url?: string) => {
 /* ---------------------------------------------------
    Create Axios Instance
 ---------------------------------------------------- */
-const createApiInstance = (): TypedAxiosInstance => {
+const createApiInstance = (handle401 = true): TypedAxiosInstance => {
   const instance = axios.create({
     baseURL: BASE_URL,
     timeout: 15000,
@@ -77,7 +77,7 @@ const createApiInstance = (): TypedAxiosInstance => {
       const status = error.response?.status;
 
       // 🔐 Global auth failure handling
-      if (status === 401) {
+      if (status === 401 && handle401) {
         localStorage.removeItem("user");
         localStorage.removeItem("access");
         localStorage.removeItem("refresh");
@@ -135,5 +135,11 @@ export const customerApi = createApiInstance();
   },
   (error: AxiosError) => Promise.reject(error)
 );
+
+/* ---------------------------------------------------
+   Public API (no auth, never the login popup): the
+   customer's "confirm your address" link page
+---------------------------------------------------- */
+export const publicApi = createApiInstance(false);
 
 export default globalApi;

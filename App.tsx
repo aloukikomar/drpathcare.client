@@ -13,6 +13,7 @@ import NotFound from "./src/pages/NotFound";
 import Account from "./src/pages/AccountPage";
 import AboutPage from "./src/pages/AboutPage";
 import BookingViewPage from "./src/pages/BookingViewPage";
+import LocationLinkPage from "./src/pages/LocationLinkPage";
 import Terms from "./src/components/policies/Terms";
 import Cancellation from "./src/components/policies/Cancellation";
 import Privacy from "./src/components/policies/Privacy";
@@ -65,6 +66,10 @@ const App: React.FC = () => {
 
                 <Route path="/booking/:id" element={<BookingViewPage />} />
                 <Route path="/about" element={<AboutPage />} />
+                {/* Customer's "confirm your address" link (public, no login) */}
+                <Route path="/location/:token" element={<LocationLinkPage />} />
+                {/* The same page after it moved the token out of the address bar */}
+                <Route path="/location" element={<LocationLinkPage />} />
 
                 {/* Policies */}
                 <Route path="/policy/terms" element={<Terms />} />
