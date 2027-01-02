@@ -6,6 +6,7 @@ import FeaturedDiagnostics from '../components/FeaturedDiagnostics';
 import TestCategories from '../components/TestCategories';
 import WhyChooseUs from '../components/WhyChooseUs';
 import PartnersCarousel from '../components/PartnersCarousel';
+import GoogleReviews from '../components/GoogleReviews';
 
 const Home: React.FC = () => {
   return (
@@ -17,6 +18,7 @@ const Home: React.FC = () => {
         <TestCategories />
         <PartnersCarousel />
         <WhyChooseUs />
+        <GoogleReviews />
       </main>
       <Footer />
     </div>
